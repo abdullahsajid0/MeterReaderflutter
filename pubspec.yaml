@@ -23,7 +23,7 @@ dependencies:
   uuid: ^4.3.3
   collection: ^1.18.0
   image_picker: ^1.2.3
-  image: ^4.8.0
+  image: ^4.9.2
   flutter_local_notifications: ^18.0.1
   flutter_svg: ^2.0.10+1 # Added for your SVG logo rendering inside the app
 
