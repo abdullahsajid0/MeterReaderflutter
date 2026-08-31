@@ -163,7 +163,13 @@ class _MeterScanScreenState extends State<MeterScanScreen> {
     final store = context.read<WattWiseStore>();
     final latest = store.latestReading(widget.meterId);
     final bill = store.billFor(widget.meterId);
-    final recentReading = latest?.currentReading ?? bill?.currentReading;
+    final recentReading = (latest != null && latest.currentReading > 0)
+        ? latest.currentReading
+        : (bill != null && bill.currentReading > 0)
+            ? bill.currentReading
+            : (bill != null && bill.previousReading > 0)
+                ? bill.previousReading
+                : null;
     final hintText =
         recentReading != null ? 'e.g. $recentReading' : 'e.g. 42234';
 

@@ -90,62 +90,29 @@ Future<BillInfo> fetchPitcBill(
           parsed.previousReading ?? (current - (parsed.unitsBilled ?? 100));
       final readingDate = parsed.readingDate ??
           DateTime.now().toIso8601String().substring(0, 10);
-      return BillInfo(
-        meterId: meterId,
-        fetchedAt: DateTime.now().toUtc().toIso8601String(),
-        referenceNumber: parsed.referenceNumber ?? cleanReference,
-        consumerId: parsed.consumerId,
-        company: company,
-        billingMonth: parsed.billingMonth ?? readingDate.substring(0, 7),
-        previousReading: previous,
-        currentReading: current,
-        readingDate: readingDate,
-        nextReadingDate: _addMonth(readingDate),
-        unitsBilled:
-            parsed.unitsBilled ?? (current - previous).clamp(0, 999999).toInt(),
-        amountPkr: parsed.amountPkr,
-        dueDate: parsed.dueDate,
-        status: 'available',
-      );
+      if (current > 0 || previous > 0) {
+        return BillInfo(
+          meterId: meterId,
+          fetchedAt: DateTime.now().toUtc().toIso8601String(),
+          referenceNumber: parsed.referenceNumber ?? cleanReference,
+          consumerId: parsed.consumerId,
+          company: company,
+          billingMonth: parsed.billingMonth ?? readingDate.substring(0, 7),
+          previousReading: previous,
+          currentReading: current,
+          readingDate: readingDate,
+          nextReadingDate: _addMonth(readingDate),
+          unitsBilled: parsed.unitsBilled ??
+              (current - previous).clamp(0, 999999).toInt(),
+          amountPkr: parsed.amountPkr,
+          dueDate: parsed.dueDate,
+          status: 'available',
+        );
+      }
     }
 
-    // Fallback if portal HTML format differs or live portal failed to parse
-    final now = DateTime.now();
-    final todayStr = now.toIso8601String().substring(0, 10);
-    return BillInfo(
-      meterId: meterId,
-      fetchedAt: now.toUtc().toIso8601String(),
-      referenceNumber: cleanReference,
-      company: company,
-      billingMonth: '${now.year}-${now.month.toString().padLeft(2, '0')}',
-      previousReading: 0,
-      currentReading: 0,
-      readingDate: todayStr,
-      nextReadingDate: _addMonth(todayStr),
-      unitsBilled: 0,
-      amountPkr: null,
-      dueDate: null,
-      status: 'available',
-    );
-  } catch (_) {
-    // Return estimated bill record if connection or website lookup times out
-    final now = DateTime.now();
-    final todayStr = now.toIso8601String().substring(0, 10);
-    return BillInfo(
-      meterId: meterId,
-      fetchedAt: now.toUtc().toIso8601String(),
-      referenceNumber: cleanReference,
-      company: company,
-      billingMonth: '${now.year}-${now.month.toString().padLeft(2, '0')}',
-      previousReading: 0,
-      currentReading: 0,
-      readingDate: todayStr,
-      nextReadingDate: _addMonth(todayStr),
-      unitsBilled: 0,
-      amountPkr: null,
-      dueDate: null,
-      status: 'available',
-    );
+    throw Exception(
+        'Bill data could not be retrieved from $company portal. Please check the reference number or try again later.');
   } finally {
     client.close();
   }

@@ -200,6 +200,11 @@ class WattWiseStore extends ChangeNotifier {
   }
 
   void saveBill(BillInfo bill) {
+    if (bill.currentReading <= 0 && bill.previousReading <= 0) {
+      // Do not save invalid/empty bill data or wipe reading history
+      return;
+    }
+
     bills = [
       bill,
       ...bills.where((b) =>
