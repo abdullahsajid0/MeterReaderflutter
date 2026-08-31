@@ -160,6 +160,13 @@ class _MeterScanScreenState extends State<MeterScanScreen> {
   }
 
   Future<void> _showManualEntry() async {
+    final store = context.read<WattWiseStore>();
+    final latest = store.latestReading(widget.meterId);
+    final bill = store.billFor(widget.meterId);
+    final recentReading = latest?.currentReading ?? bill?.currentReading;
+    final hintText =
+        recentReading != null ? 'e.g. $recentReading' : 'e.g. 42234';
+
     String inputValue = '';
     final reading = await showDialog<int>(
       context: context,
@@ -170,9 +177,9 @@ class _MeterScanScreenState extends State<MeterScanScreen> {
           keyboardType: TextInputType.number,
           maxLength: 9,
           onChanged: (val) => inputValue = val,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Whole units only',
-            hintText: 'e.g. 42234',
+            hintText: hintText,
             counterText: '',
           ),
         ),
