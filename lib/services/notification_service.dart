@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../store/wattwise_store.dart';
 import '../models/wattwise_types.dart';
@@ -17,23 +18,31 @@ class NotificationService {
   /// so we don't fire duplicates every time the store rebuilds.
   final Set<String> _pushedKeys = {};
 
-  Future<void> initialize() async {
-    const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
-    const initSettings = InitializationSettings(android: androidSettings);
-    await _plugin.initialize(initSettings);
+  bool _initialized = false;
 
-    // Request notification permission on Android 13+
-    final androidImpl = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
-    if (androidImpl != null) {
-      await androidImpl.requestNotificationsPermission();
+  Future<void> initialize() async {
+    try {
+      const androidSettings =
+          AndroidInitializationSettings('@mipmap/launcher_icon');
+      const initSettings = InitializationSettings(android: androidSettings);
+      await _plugin.initialize(initSettings);
+      _initialized = true;
+
+      // Request notification permission on Android 13+
+      final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (androidImpl != null) {
+        await androidImpl.requestNotificationsPermission();
+      }
+    } catch (error) {
+      debugPrint('NotificationService.initialize failed: $error');
     }
   }
 
   /// Call this whenever the store updates. It diffs the current alerts
   /// against what has already been pushed to avoid duplicates.
   Future<void> syncAlerts(WattWiseStore store) async {
+    if (!_initialized) return;
     final alerts = store.buildAlerts();
     for (final alert in alerts) {
       if (_pushedKeys.contains(alert.key)) continue;
@@ -81,15 +90,19 @@ class NotificationService {
           ? Priority.high
           : Priority.defaultPriority,
       showWhen: true,
-      icon: '@mipmap/ic_launcher',
+      icon: '@mipmap/launcher_icon',
     );
 
     final details = NotificationDetails(android: androidDetails);
-    await _plugin.show(
-      alert.key.hashCode,
-      alert.title,
-      alert.body,
-      details,
-    );
+    try {
+      await _plugin.show(
+        alert.key.hashCode,
+        alert.title,
+        alert.body,
+        details,
+      );
+    } catch (error) {
+      debugPrint('NotificationService._showNotification failed: $error');
+    }
   }
 }

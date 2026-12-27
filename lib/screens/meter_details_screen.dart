@@ -11,7 +11,7 @@ import '../services/wattwise_billing.dart';
 import '../models/wattwise_types.dart';
 import '../widgets/billing_cycle_card.dart';
 import '../widgets/app_toast.dart';
-import '../services/pitc_bill_client.dart';
+import '../widgets/pitc_captcha_dialog.dart';
 
 class MeterDetailsScreen extends StatefulWidget {
   final String meterId;
@@ -1278,71 +1278,45 @@ class _MeterDetailsScreenState extends State<MeterDetailsScreen> {
   // ─── Bill Fetching ────────────────────────────────────────────────────
   Future<void> _fetchBill(
       BuildContext context, WattWiseStore store, Meter meter) async {
-    showDialog<void>(
+    final bill = await showPitcCaptchaBillDialog(
+      context,
+      meter: meter,
+    );
+    if (bill == null || !context.mounted) return;
+    store.saveBill(bill);
+    final updateSchedule = await showDialog<bool>(
       context: context,
-      barrierDismissible: false,
-      builder: (_) => const AlertDialog(
-        content: Row(
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(width: 16),
-            Text('Fetching official bill...'),
-          ],
-        ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Update reading schedule?'),
+        content: Text(
+            'The official bill was read on ${DateFormat('d MMM yyyy').format(DateTime.parse(bill.readingDate))}. Use this date for future cycles?'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              if (dialogContext.mounted) {
+                Navigator.of(dialogContext).pop(false);
+              }
+            },
+            child: const Text('Keep current'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (dialogContext.mounted) {
+                Navigator.of(dialogContext).pop(true);
+              }
+            },
+            child: const Text('Update schedule'),
+          ),
+        ],
       ),
     );
-    try {
-      final bill = await fetchPitcBill(
-        meter.referenceNumber,
-        meter.company,
-        meterId: meter.id,
+    if (updateSchedule == true) store.applyBillSchedule(bill);
+    if (context.mounted) {
+      AppToast.show(
+        context,
+        message: 'Official bill saved.',
+        type: ToastType.success,
       );
-      if (context.mounted) Navigator.of(context).pop();
-      store.saveBill(bill);
-      if (!context.mounted) return;
-      final updateSchedule = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Update reading schedule?'),
-          content: Text(
-              'The official bill was read on ${DateFormat('d MMM yyyy').format(DateTime.parse(bill.readingDate))}. Use this date for future cycles?'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                if (dialogContext.mounted) {
-                  Navigator.of(dialogContext).pop(false);
-                }
-              },
-              child: const Text('Keep current'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (dialogContext.mounted) {
-                  Navigator.of(dialogContext).pop(true);
-                }
-              },
-              child: const Text('Update schedule'),
-            ),
-          ],
-        ),
-      );
-      if (updateSchedule == true) store.applyBillSchedule(bill);
-      if (context.mounted) {
-        AppToast.show(
-          context,
-          message: 'Official bill saved.',
-          type: ToastType.success,
-        );
-      }
-    } catch (error) {
-      if (context.mounted) {
-        Navigator.of(context).pop();
-        AppToast.show(
-          context,
-          message: 'Bill lookup: $error',
-          type: ToastType.warning,
-        );
-      }
     }
   }
 

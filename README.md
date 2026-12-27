@@ -35,7 +35,7 @@ WattWise is a Flutter application that helps households track electricity consum
 ## Core Capabilities
 
 - **On-Device Optical Recognition**: Scans analog rolling dials and digital LCD meters using Google ML Kit Text Recognition with tailored 7-segment digit repair and decimal normalization.
-- **Official Bill Synchronization**: Pulls reference numbers, billing months, consumed units, payable amounts, and meter reading dates directly from public PITC web endpoints.
+- **Official Bill Synchronization**: Pulls reference numbers, billing months, consumed units, payable amounts, and meter reading dates directly from public PITC web endpoints, with interactive in-app CAPTCHA verification when required by the portal.
 - **Cycle-Aware Baseline Tracking**: Anchors consumption cycles to the actual meter reading day from previous bills and preserves logging data during the routine 4 to 5 day publication lag.
 - **Tariff & Slab Estimator**: Computes projected cost based on current NEPRA residential slabs, protected tariff thresholds (100 / 200 units), fuel price adjustments, and applicable duties.
 - **Consumption Pacing**: Tracks daily unit usage against user-defined monthly limits and provides target rates to stay within protected brackets.
@@ -112,11 +112,11 @@ lib/
 
 ## Testing
 
-Unit tests for tariff calculations, OCR candidate scoring, and cycle boundary transitions are located in the `test/` directory.
+Unit and widget tests for tariff calculations, cycle boundary transitions, and PITC CAPTCHA bill fetching/dialog flows are located in the `test/` directory.
 
-Run tests with:
+Run the full test suite with:
 ```bash
-flutter test test/billing_cycle_test.dart
+flutter test
 ```
 
 ---
